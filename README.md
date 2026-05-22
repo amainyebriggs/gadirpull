@@ -239,6 +239,9 @@ gadirpull --service # create the gadirpull as a service and start the gadirpull 
 
 -disallowedcmd \<cmds\>  Comma-separated command blacklist 
 
+-authsetup            Interactive user login mode management (add/update/delete users with PAM or password base auth 
+
+
 -noexecpath Comma-separated directories to block executions in directories (e.g., 'public,uploads,doc'). Only applied when -allowedcmd or -disallowedcmd is set. 
 
 -memlimit \<limit\>     Memory limit for service (e.g., '512M', '1G', '2G'). Used with -s,-disallowedcmd,-allowedcmd flag. 
