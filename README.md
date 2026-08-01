@@ -1,8 +1,21 @@
 # Gadirpull
 
-**Automated Repository Manager & Deployment Daemon**
+***Automated Server Management & Deployment Daemon***
 
-Gadirpull is a production-grade, versatile file synchronization and continuous deployment daemon for Linux systems. It monitors, syncs, and deploys content from multiple sources, including Git repositories, local directories, and network shares. The daemon continuously manages multiple repositories simultaneously and provides a real-time web dashboard and gadirpull cli for control. Gadirpull handles auto-deployment, keeps development environments in sync, and manages microservices across distributed infrastructure.
+Gadirpull is a production-grade, all-in-one server management and deployment daemon for Linux systems. It monitors, syncs, and deploys content from multiple sources — including Git repositories, local directories, and network shares — while continuously managing multiple projects simultaneously through a real-time web dashboard and a companion gadirpull CLI.
+
+Beyond file sync and auto-deployment, Gadirpull functions as a full infrastructure control panel:
+
+- Email server(Maddy mail server) — built-in mail handling for sending and receiving email, with full account, domain, and alias management.
+- Database provisioning — configure and manage MySQL, MariaDB, PostgreSQL, SQLite, and MongoDB instances directly from the dashboard.
+
+- Domain & SSL management — manage domains with automatic SSL via Let's Encrypt or ZeroSSL, plus support for manually importing custom/user-provided certificates.
+
+- Proxy management — configure and manage reverse proxies including Traefik, Nginx, Apache, and HAProxy.
+- Firewall management — define and enforce network access rules to secure the host and its services.
+- Request logging — real-time visibility into incoming requests for monitoring and auditing.
+- Software hub — install and manage software packages from the OS's native repositories without leaving the dashboard.
+- User management — centralized control over accounts, roles, and permissions across the platform.
 
 ### Installation
 
@@ -11,15 +24,15 @@ Gadirpull is a production-grade, versatile file synchronization and continuous d
 
 #### Curl  
 ```
-curl -LO https://github.com/amainyebriggs/gadirpull/releases/download/v1.2/gadirpull_linux_amd64 && sudo chmod +x gadirpull_linux_amd64 -replace version with gadirpull version tag
+curl -LO https://github.com/amainyebriggs/gadirpull/releases/download/v1.5/gadirpull_linux_amd64 && sudo chmod +x gadirpull_linux_amd64 -replace version with gadirpull version tag and binary arch with cpu arch
 
 sudo mv gadirpull_linux_amd64 gadirpull
 ```      
 #### Or install directly(global)      
 ```
-curl -LO https://github.com/amainyebriggs/gadirpull/releases/download/$Verion/gadirpull_linux_amd64 && sudo chmod +x gadirpull_linux_amd64  -replace version with gadirpull version tag
+curl -LO https://github.com/amainyebriggs/gadirpull/releases/download/$Verion/gadirpull_linux_amd64 && sudo chmod +x gadirpull_linux_amd64  -replace version with gadirpull version tag and binary arch with cpu arch
 
-sudo cp gadirpull /usr/local/bin/  && rehash/hash-r # Run gadirpull as system wide global command      
+sudo mv gadirpull /usr/bin/  && rehash/hash-r # Run gadirpull as system wide global command      
 
       
 sudo ./gadirpull -d # Run gadirpull as a non system-wide global command      
@@ -27,21 +40,114 @@ sudo ./gadirpull -d # Run gadirpull as a non system-wide global command
       
 #### Wget 
 ```
-wget -O gadirpull https://github.com/amainyebriggs/gadirpull/releases/download/$Version/gadirpull_linux_amd64 && sudo chmod +x gadirpull_linux_amd64 -replace version with gadirpull version tag
+wget -O gadirpull https://github.com/amainyebriggs/gadirpull/releases/download/$Version/gadirpull_linux_amd64 && sudo chmod +x gadirpull_linux_amd64 -replace version with gadirpull version tag and binary arch with cpu arch
 
-sudo cp gadirpull /usr/local/bin/  && rehash/hash-r # Run gadirpull as system wide global command  
+
+sudo mv gadirpull /usr/bin/  && rehash/hash-r # Run gadirpull as system wide global command  
 
 ./gadirpull -d # Run gadirpull as a non system-wide global command      
 ```    
 
 ####  First initialization      
+#####  Step1 
   ```    
-gadirpull --service # create the gadirpull as a service and start the gadirpull service on port :8445      
-#or create a git -r respository clone and gadirpull ask you if you want to run gadirpull as a service 
+gadirpull -service # create the gadirpull as a service and start the gadirpull service on port 8445 or custom port   
+```
+
+#####  Step 2
+  ```    
+gadirpull -authsetup # create gadirpull users(create custom user with user "root" or select user "root" from the list of users and select password type, note account created by gadirpull are only for gadirpull usage and are not use in context of your OS management, only system users can use pam authentication) if you want to use web dashboard 
 ```
 
 
+#####  Step 3(optional)
+  ```    
+If gadirpull is is not allowed by firewall allow it or install a proxy(nginx,haproy,apache2,traefik) then expose gadirpull via any of the proxy
+
+gadirpull -manageproxy
+```
+
+
+#####  Step 3
+  ```    
+Login to gadirpull dashboard
+
+```
+
+
+
+
 ## Features
+
+### Email Server (Maddy)
+
+- Built-in mail server powered by Maddy MTA for sending and receiving email
+
+- Full domain, mailbox, and alias management via CLI or web dashboard
+
+- Automatic maddy.conf generation and updates on account/domain changes
+
+- Interactive account deletion with confirmation handling
+
+- Cleanup of stale config entries when the last mailbox on a domain is removed
+
+### Database Management
+
+- Provision and manage MySQL, MariaDB, PostgreSQL, SQLite, and MongoDB
+
+- Create one or multiple databases in a single command (comma-separated)
+
+- Database user creation with scoped credentials
+
+- Import existing databases
+
+### Domain & SSL Management
+
+- Add, list, and delete domains
+
+- Automatic SSL certificate issuance and renewal (Let's Encrypt / ZeroSSL via certbot)
+
+- Manual SSL import — bring your own fullchain and private key
+
+- SSL removal and manual renewal on demand
+
+### Proxy Management
+
+- Configure and manage reverse proxies: Nginx, Apache, Traefik, HAProxy
+
+- Root domain, sub-path, or catch-all routing modes
+
+- Static file serving mode (serve directly instead of proxying to a backend)
+
+- Static asset caching (30-day cache for CSS, JS, images, fonts, and more)
+
+- Interactive wizard for exposing repositories or the gadirpull daemon itself via proxy
+
+### Firewall Management
+
+- Define and enforce network access rules for the host and its services
+
+- Manage allowed/blocked ports and services from the dashboard or CLI
+
+### Request Logging
+
+- Real-time logging of incoming requests across managed services
+
+- Searchable/filterable request history for monitoring and auditing
+
+### Software Hub
+
+- Install and manage software packages from the OS's native repositories
+
+- Browse and search available packages directly from the dashboard
+
+### User Management
+
+- Centralized account, role, and permission control across the platform
+
+- Separate from OS-level users — gadirpull dashboard accounts are scoped to gadirpull only
+
+- Supports PAM-based or password-based authentication (see `-authsetup`)
 
 ### Multi-Source Synchronization
 
@@ -109,7 +215,7 @@ gadirpull --service # create the gadirpull as a service and start the gadirpull 
 
 - Session persistence across daemon restarts
 
-- Rate limiting for login attempts (3 attempts per 20 seconds)
+- Rate limiting for login attempts (3 attempts per 1 minute)
 
 - Command whitelisting - restrict service commands to allowed list
 
@@ -157,9 +263,9 @@ gadirpull --service # create the gadirpull as a service and start the gadirpull 
 
 ### Monitoring & Metrics
 
-- CPU usage percentage, model, core count, 60-point history
+- CPU usage percentage, model, core count
 
-- Memory total, used, free, usage percentage, 60-point history
+- Memory total, used, free, usage percentage
 
 - Per-partition storage usage
 
@@ -438,7 +544,7 @@ Interactive wizard for proxy configuration management for exposing gadirpull-dae
 ![](dashboard.png "dashboard")
 
 ```
-##	Basic usage      
+##	Basic usage cli      
       
 # Add a repository with default settings (main branch, 60s interval)      
 gadirpull -r https://github.com/user/repo.git      
@@ -531,6 +637,31 @@ gadirpull -list # List all respository
       
 gadirpull -find https://github.com/user/repo.git #find a respository      
       
+
+## Database Management:
+  -db                   Database type: mariadb,mysql, postgresql, mongo, sqlite -db mysql or -db postgresql
+  -dbname               Database name(s) to create (comma-separated for multiple databases) -dbname mydbname1,mydbname2,mydbname3
+  -dbuser             	Database username to create -dbuser mydatabaseusername
+  -dbpass               Database password for the user -dbpass mypassword
+  -dbimport  
+
+example > # gadirpull -db mariadb -dbname mydb -dbuser mydb -dbpass 12345678901234:123456789012345                                                                                                                               
+
+
+##	Domain Management      
+      
+gadirpull -domain example.com # add domain      
+gadirpull -domain example.com -delete # delete domain      
+ 
+ gadirpull -domain example.com -proxyssl auto # auto ssl to  domain      
+ gadirpull -domain example.com -proxyssl import /path/fullchain.pem /path/privkey.pem # import own ssl  to  domain      
+
+ gadirpull -domain example.com -proxyssl remove # remove ssl from  domain      
+
+ gadirpull -domain example.com -proxyssl renew # renew domain ssl        
+ gadirpull -domain list # list domains       
+
+
       
 # Network share  and file      
       
