@@ -20,33 +20,23 @@ Beyond file sync and auto-deployment, Gadirpull functions as a full infrastructu
 ### Installation
 
 
-#### download and install     
+Choose the file for your processor: `amd64` for most servers, `arm64` for ARM. These links always get the latest version.
 
-#### Curl  
+#### Curl
+
 ```
-curl -LO https://github.com/amainyebriggs/gadirpull/releases/download/v1.5/gadirpull_linux_amd64 && sudo chmod +x gadirpull_linux_amd64 -replace version with gadirpull version tag and binary arch with cpu arch
-
-sudo mv gadirpull_linux_amd64 gadirpull
-```      
-#### Or install directly(global)      
+curl -fL -o gadirpull https://github.com/amainyebriggs/gadirpull/releases/latest/download/gadirpull_linux_amd64
+sudo install -m 755 gadirpull /usr/bin/gadirpull
 ```
-curl -LO https://github.com/amainyebriggs/gadirpull/releases/download/$Verion/gadirpull_linux_amd64 && sudo chmod +x gadirpull_linux_amd64  -replace version with gadirpull version tag and binary arch with cpu arch
 
-sudo mv gadirpull /usr/bin/  && rehash/hash-r # Run gadirpull as system wide global command      
+#### Wget
 
-      
-sudo ./gadirpull -d # Run gadirpull as a non system-wide global command      
-```      
-      
-#### Wget 
 ```
-wget -O gadirpull https://github.com/amainyebriggs/gadirpull/releases/download/$Version/gadirpull_linux_amd64 && sudo chmod +x gadirpull_linux_amd64 -replace version with gadirpull version tag and binary arch with cpu arch
+wget -O gadirpull https://github.com/amainyebriggs/gadirpull/releases/latest/download/gadirpull_linux_amd64
+sudo install -m 755 gadirpull /usr/bin/gadirpull
+```
 
-
-sudo mv gadirpull /usr/bin/  && rehash/hash-r # Run gadirpull as system wide global command  
-
-./gadirpull -d # Run gadirpull as a non system-wide global command      
-```    
+Now `gadirpull` works in every folder. Check it with `gadirpull -help`.
 
 ####  First initialization      
 #####  Step1 
@@ -74,8 +64,241 @@ Login to gadirpull dashboard
 
 ```
 
+## Usage steps with pictures
 
+These steps take you from a new server to a running app with a domain. The names, passwords and domains in the pictures are examples.
 
+| | |
+|---|---|
+| [1. First setup](#step-1-first-setup) | [9. Domain](#step-9-add-a-domain) |
+| [2. Log in](#step-2-log-in) | [10. Proxy](#step-10-connect-the-domain-to-the-app) |
+| [3. Add a repository](#step-3-add-a-repository) | [11. Database](#step-11-create-a-database) |
+| [4. Manage a repository](#step-4-manage-a-repository) | [12. Route protect](#step-12-block-attackers) |
+| [5. Updates and logs](#step-5-updates-and-logs) | [13. Firewall](#step-13-firewall) |
+| [6. Backups](#step-6-go-back-to-a-backup) | [14. Users](#step-14-give-other-people-access) |
+| [7. Local folders and conflicts](#step-7-local-folders-and-conflicts) | [15. Email](#step-15-email-accounts) |
+| [8. App Health](#step-8-app-health) | [16. Logs, software, password, CLI](#step-16-logs-software-password-and-cli) |
+
+### Step 1: First setup
+
+Run this as root:
+
+```
+gadirpull -service
+```
+
+It first asks who may log in to the dashboard. Choose **Enter custom username**, type `root`, choose **Password** and type a password of 14 to 32 characters. The password is visible while you type it.
+
+![First setup, login](screenshots/01-setup-login.png "First setup: the login")
+
+Then it asks how the dashboard runs. For most servers these answers are good:
+
+| Question | Answer |
+|---|---|
+| Admin email | your email address, for alerts and SSL |
+| Where should the dashboard be accessible | `1` (127.0.0.1), it is the safest |
+| Default port | `y` (8445) |
+| Webhook endpoint | `y`, if GitHub or GitLab must tell gadirpull about new code |
+| Email notifications | `y` or `n` |
+| Start on boot | `y` |
+
+![First setup, service](screenshots/02-setup-service.png "First setup: the service")
+
+### Step 2: Log in
+
+With `127.0.0.1` the dashboard can't be opened from outside. Open a tunnel from your own computer:
+
+```
+ssh -L 8445:127.0.0.1:8445 root@your-server
+```
+
+Leave it open and go to `http://127.0.0.1:8445` in your browser. To put the dashboard on its own domain later, run `gadirpull -manageproxy` on the server.
+
+![Login](screenshots/03-login.png "Login")
+
+After login you see the server: CPU, memory, storage and network.
+
+![Server statistics](screenshots/04-server-statistics.png "Server statistics")
+
+### Step 3: Add a repository
+
+Open **Repositories**, click **Add Repo** and fill in the form.
+
+![Add a repository](screenshots/05-add-repository.png "Add a repository")
+
+| Field | What to put |
+|---|---|
+| Repository Type | Git, or a folder on this server or network |
+| Repository URL / Path | the address of the repository |
+| Authentication | only for a private repository: token, password or SSH key |
+| Update Strategy | check every 60 seconds, or only when the webhook is called |
+| Create as Service | tick it for an app that must keep running |
+| Start Command | starts the app, for example `node server.js` |
+| Build Command | runs after every update, for example `npm install` |
+| Memory and CPU Limit | optional, for example `512M` and `1` |
+| Protect Upload Paths | nothing can be executed in these folders |
+| Encrypted Env Files | for example `.env`. The app reads it from `$CREDENTIALS_DIRECTORY/env` |
+
+Every app gets its own limited Linux user, so it does not run as root.
+
+The same from the command line. Go to the folder where the app must be first:
+
+```
+cd /var/www/apps
+gadirpull -r https://github.com/your-name/shop.git -s -buildcmd "npm install" -startcmd "npm start"
+```
+
+![Add from the command line](screenshots/07-cli-add-repository.png "Add from the command line")
+
+### Step 4: Manage a repository
+
+Every repository has its own row with the port, domain, uptime and status.
+
+![Repositories](screenshots/06-repositories.png "Repositories")
+
+| Button | What it does |
+|---|---|
+| Pull | update now |
+| Pause Pull | stop automatic updates |
+| Restart / Stop Service | control the app |
+| Backups | go back to an older version |
+| Edit | change the commands, limits and files |
+| Delete | remove the app and its service |
+| View logs | what happened during updates and builds |
+
+### Step 5: Updates and logs
+
+Push new code to your branch. gadirpull gets it, runs the build command and restarts the app. If the build fails, the old version keeps running and the status shows the error.
+
+Click **View logs** to see every build and restart.
+
+![Repository logs](screenshots/08-repository-logs.png "Logs of a repository")
+
+### Step 6: Go back to a backup
+
+Click **Backups** and then **Restore** at the version you want. Automatic updates are paused after a restore, so the old version stays. Resume them in the row of the repository when you are ready.
+
+![Backups](screenshots/09-backups.png "Backups")
+
+### Step 7: Local folders and conflicts
+
+gadirpull can also follow a normal folder on the server:
+
+```
+gadirpull -r file:///srv/site -s -startcmd "node server.js"
+```
+
+If a file was changed in your folder **and** on the server, nothing is overwritten. The app waits until you choose. A **Conflicts** button appears in the row of the repository.
+
+![Conflict](screenshots/10-conflict.png "A file changed on both sides")
+
+**View Diff** shows the lines that changed.
+
+![Conflict lines](screenshots/11-conflict-diff.png "The lines that changed")
+
+| Button | What it does |
+|---|---|
+| Keep Local | keeps the file on the server |
+| Keep Remote | takes the file from your folder |
+| Merge both | keeps both changes, when they are on different lines |
+
+### Step 8: App Health
+
+**App Health** shows if every app is running, with its uptime, port and domain.
+
+![App Health](screenshots/12-app-health.png "App Health")
+
+Click an app to see its CPU and memory live.
+
+![App Health details](screenshots/13-app-health-details.png "CPU and memory of one app")
+
+### Step 9: Add a domain
+
+At your domain provider, point the domain to the IP of your server first (an A record). Then open **Domains** and click **Add Domain**.
+
+![Add a domain](screenshots/14-add-domain.png "Add a domain")
+
+Choose **SSL (Let's Encrypt/ZeroSSL)** for HTTPS, or click **Install SSL** later.
+
+![Domains](screenshots/15-domains.png "Domains")
+
+### Step 10: Connect the domain to the app
+
+Install Nginx, Apache, Traefik or HAProxy in **Software hub** and make sure it is running. Then open **Proxies** and click **Create Proxy**. Choose the app, the proxy, **Root domain mode** and your domain.
+
+![Create a proxy](screenshots/16-create-proxy.png "Create a proxy")
+
+Your app is now open at `http://example.com/`.
+
+![Proxies](screenshots/17-proxies.png "Proxies")
+
+### Step 11: Create a database
+
+Install MariaDB or PostgreSQL in **Software hub**. Then open **Database** and click **Create Database**.
+
+![Create a database](screenshots/18-create-database.png "Create a database")
+
+The result shows the connection details for your app. All databases are in the list.
+
+![Databases](screenshots/19-databases.png "Databases")
+
+Optional: **Database proxy** gives your app one address for a main database and its copies (replicas). After you create it, click **Start proxy**.
+
+![Database proxy](screenshots/20-database-proxy.png "Database proxy")
+
+### Step 12: Block attackers
+
+**Route protect** blocks an IP address that gets too many errors from your app. It needs Fail2ban, which you can install in **Software hub**. Click **Create Route Protect**, choose the app and type the status codes.
+
+![Create route protect](screenshots/21-create-route-protect.png "Create route protect")
+
+![Route protect](screenshots/22-route-protect.png "Route protect")
+
+### Step 13: Firewall
+
+**Firewall** shows every port. Click **Deny** to close one. If you switch **Incoming** to deny everything, ports 80, 443, SSH, DNS and gadirpull stay open, so you don't lock yourself out.
+
+![Firewall](screenshots/23-firewall.png "Firewall")
+
+### Step 14: Give other people access
+
+Open **User management**, click **Create User** and tick only what this person needs. Without the ticks **View all** and **Edit all**, a user only sees and changes the repositories they added.
+
+![Create a user](screenshots/24-create-user.png "Create a user")
+
+Then choose how they log in: password, one-time codes, or their Linux account (PAM).
+
+![Users](screenshots/25-users.png "Users")
+
+### Step 15: Email accounts
+
+Install the Maddy mail server in **Software hub** and add your domain in **Domains**. Then open **Email** and click **Create Email**. **View DNS Records** shows what to add at your domain provider.
+
+![Create an email account](screenshots/26-create-email.png "Create an email account")
+
+### Step 16: Logs, software, password and CLI
+
+**Request logs** shows what an app prints. Choose the service and click **View Logs**, or **View Stream** to see it live.
+
+![Request logs](screenshots/27-request-logs.png "Request logs")
+
+**Software hub** installs and removes the programs gadirpull works with.
+
+![Software hub](screenshots/28-software-hub.png "Software hub")
+
+To change your password, or to switch to one-time codes, click your user icon at the top right and then **Change Password**.
+
+![Change password](screenshots/29-account.png "Change the login")
+
+On the command line, `gadirpull -list` shows all repositories:
+
+![List](screenshots/30-cli-list.png "gadirpull -list")
+
+`gadirpull -help` shows the topics, and `gadirpull -help proxy` explains one of them:
+
+![Help](screenshots/31-cli-help.png "gadirpull -help")
+
+![Help for one topic](screenshots/32-cli-help-proxy.png "gadirpull -help proxy")
 
 ## Features
 
@@ -177,7 +400,7 @@ Login to gadirpull dashboard
 
 - Multiple conflict types: modified\_both, deleted\_local, deleted\_remote, added\_both, dir\_file\_conflict
 
-- Resolution options: keep\_local, keep\_remote, merge (with markers), auto resolution
+- Resolution options: keep\_local, keep\_remote, merge
 
 - Interactive conflict resolution with file diff viewer
 
@@ -348,7 +571,7 @@ Login to gadirpull dashboard
 -authsetup            Interactive user login mode management (add/update/delete users with PAM or password base auth 
 
 
--noexecpath Comma-separated directories to block executions in directories (e.g., 'public,uploads,doc'). Only applied when -allowedcmd or -disallowedcmd is set. 
+-noexecpath Comma-separated directories to block executions in directories (e.g., 'public,uploads,doc'). The app of the service can still write there. 
 
 -memlimit \<limit\>     Memory limit for service (e.g., '512M', '1G', '2G'). Used with -s,-disallowedcmd,-allowedcmd flag. 
 
@@ -453,7 +676,7 @@ Enable static asset caching (30 days) for images, CSS, JS, fonts, etc.
 Cached extensions: .css, .js, .jpg, .png, .gif, .svg, .mp4, .pdf, .doc, .docx, .zip, .tar, and 30+ more.  
 Example: gadirpull -r repo -proxy nginx -proxycache  
 
-- -manageProxy  
+- -manageproxy  
 Interactive wizard for proxy configuration management for exposing gadirpull-daemon or repository via a proxy(eg, for repo "gadirpull -r repo -manageproxy" then follow the wizard . for gadirpull daemon "gadirpull -manageproxy" then follow wizard)**
 
 - -Example: gadirpull -r repo -manageproxy- for repo   
@@ -468,7 +691,7 @@ Interactive wizard for proxy configuration management for exposing gadirpull-dae
 
 - SHA256 file hashing for change detection
 
-- Merge with conflict markers (\<\<\<\<\<\<\< REMOTE, =======, \>\>\>\>\>\>\> LOCAL)
+- Merge of both changes when they are on different lines
 
 - Binary file detection to prevent corrupt merges
 
@@ -654,7 +877,7 @@ gadirpull -domain example.com # add domain
 gadirpull -domain example.com -delete # delete domain      
  
  gadirpull -domain example.com -proxyssl auto # auto ssl to  domain      
- gadirpull -domain example.com -proxyssl import /path/fullchain.pem /path/privkey.pem # import own ssl  to  domain      
+ gadirpull -domain example.com -proxyssl /path/to/folder # import own ssl, the folder has fullchain.pem and privkey.pem,  to  domain      
 
  gadirpull -domain example.com -proxyssl remove # remove ssl from  domain      
 
