@@ -16,6 +16,7 @@ Beyond file sync and auto-deployment, Gadirpull functions as a full infrastructu
 - Request logging — real-time visibility into incoming requests for monitoring and auditing.
 - Software hub — install and manage software packages from the OS's native repositories without leaving the dashboard.
 - User management — centralized control over accounts, roles, and permissions across the platform.
+- OS configuration — tune system limits (open files, processes) and kernel/memory settings (sysctl) from safe, hardware-calculated values, root only.
 
 ### Installation
 
@@ -534,6 +535,26 @@ On the command line, `gadirpull -list` shows all repositories:
 
 - limit cpu and memory usage in service or restricted scope using -memlimit, -cpulimit
 
+### OS Configuration (system limits & kernel tuning)
+
+Root-only tab and CLI for tuning the host. gadirpull calculates safe values from the server's RAM, CPU cores and disk type, and refuses any value that would starve the OS. Every value must be a whole number inside a hardware-derived safe range (for example `nofile` >= 1024, `nproc` >= 512, `fs.file-max` <= 10% of RAM); files are backed up and rolled back if applying fails.
+
+- **System limits** - open files (`nofile`) and processes (`nproc`), soft and hard. Written to `/etc/security/limits.conf` and as the systemd manager default (`DefaultLimitNOFILE` / `DefaultLimitNPROC`), so login sessions and services inherit them.
+
+- **Kernel & memory tuning** - sysctl values written to `/etc/sysctl.d/99-gadirpull.conf` and applied live with `sysctl -p`: `fs.file-max`, `fs.aio-max-nr`, `net.core.somaxconn`, `net.core.netdev_max_backlog`, `net.netfilter.nf_conntrack_max`, `vm.min_free_kbytes`, `vm.dirty_background_ratio`, `vm.dirty_ratio`, `vm.swappiness`, `vm.vfs_cache_pressure`. A **Recommend from this server** button fills every field from the detected hardware; you can edit any value before saving.
+
+- **Per-repo limits** - a repository's `-memlimit` / `-cpulimit` also set that service's `LimitNOFILE` (about 37,500 per GB of RAM) and `LimitNPROC` (cores x 8,192), capped at the system limits. A repository with no limit inherits the systemd default above.
+
+Only root sees the tab and may use the flag; the dashboard applies only the command the change needs (`sysctl -p` for tuning, `systemctl daemon-reexec` for the systemd default, a per-service reload+restart for a repo's own limits).
+
+- -osconfig \<key\> \<value\>
+Set one OS Configuration value from the command line (root only). Keys: `nofilesoft`, `nofilehard`, `nprocsoft`, `nprochard`, or any sysctl key such as `vm.swappiness`.
+Examples:
+gadirpull -osconfig nofilesoft 200000
+gadirpull -osconfig nprocsoft 65535
+gadirpull -osconfig vm.swappiness 10
+gadirpull -osconfig fs.file-max 800000
+
 ### Command Line Interface
 
 ## **Command  Description**
@@ -576,6 +597,8 @@ On the command line, `gadirpull -list` shows all repositories:
 -memlimit \<limit\>     Memory limit for service (e.g., '512M', '1G', '2G'). Used with -s,-disallowedcmd,-allowedcmd flag. 
 
 -cpulimit    CPU quota percentage (e.g., -cpulimit 1, -cpulimit 1.5 cpu limit 2, the float value represent your limit to apllication from total cpu logical cores). Used with -s,-disallowedcmd,allowedcmd flag 
+
+-osconfig \<key\> \<value\>  Set a system limit or kernel/memory (sysctl) value (root only), e.g. -osconfig nofilesoft 200000 or -osconfig vm.swappiness 10. Validated against hardware-safe ranges. 
 
 -envencrypt \<files\>  Encrypt files with systemd-creds -envunencrypt  Remove encrypted credentials -createfile text\\file  Create file in repository 
 
