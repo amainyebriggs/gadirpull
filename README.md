@@ -267,6 +267,10 @@ Open **User management**, click **Create User** and tick only what this person n
 
 ![Create a user](screenshots/24-create-user.png "Create a user")
 
+![Create a user with an allowance](screenshots/33-user-allowance.png "Max RAM / Max CPU allowance and App Health View all")
+
+You can also give the user a **Max RAM** and **Max CPU** allowance — the total they may hand out across all their repositories. Leave it blank for unlimited. A user with an allowance must set a limit when they add a service repository, and the total of their repositories cannot go over what you gave them. The **App Health** permission has its own **View all** tick: without it a user sees only their own apps in App Health, with it they see every app.
+
 Then choose how they log in: password, one-time codes, or their Linux account (PAM).
 
 ![Users](screenshots/25-users.png "Users")
@@ -368,6 +372,10 @@ On the command line, `gadirpull -list` shows all repositories:
 ### User Management
 
 - Centralized account, role, and permission control across the platform
+
+- Per-user resource allowance — cap the total RAM and CPU a user may give to all their repositories (set in the web form or in `-authsetup`); a capped user must set a limit per service repo and cannot exceed the allowance, while root and uncapped users are unrestricted
+
+- App Health "View all" permission — a user sees only their own apps in App Health unless granted View all
 
 - Separate from OS-level users — gadirpull dashboard accounts are scoped to gadirpull only
 
